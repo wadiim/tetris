@@ -56,7 +56,7 @@ static void update_score(Game *game, int num_of_rows_removed);
 void initialize_game(Game *game)
 {
 	game->score = 0;
-	game->tetris = malloc(sizeof(Tetris *));
+	game->tetris = malloc(sizeof(Tetris));
 	initialize_tetris(game->tetris);
 	add_new_tetromino(game->tetris);
 }
