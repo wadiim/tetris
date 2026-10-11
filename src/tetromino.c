@@ -4,68 +4,94 @@
 #include <stdio.h>
 #include <errno.h>
 
-#define NUM_OF_TETROMINO_TYPES 7
+typedef struct TetrominoShape {
+	int size;
+	int offset;
+	int bitmap[TETROMINO_BITMAP_SIZE];
+} TetrominoShape;
 
-static int TETROMINO_BITMAPS[NUM_OF_TETROMINO_TYPES][TETROMINO_BITMAP_SIZE] = {
+static TetrominoShape SHAPES[] = {
 	{	/*   I   */
-		0, 0, 0, 0,
-		1, 1, 1, 1,
-		0, 0, 0, 0,
-		0, 0, 0, 0,
+		4, 0,
+		{
+			0, 0, 0, 0,
+			1, 1, 1, 1,
+			0, 0, 0, 0,
+			0, 0, 0, 0,
+		},
 	},
 	{	/*   J   */
-		0, 0, 0, 0,
-		1, 0, 0, 0,
-		1, 1, 1, 0,
-		0, 0, 0, 0,
+		3, 0,
+		{
+			1, 0, 0, 0,
+			1, 1, 1, 0,
+			0, 0, 0, 0,
+			0, 0, 0, 0,
+		},
 	},
 	{	/*   L   */
-		0, 0, 0, 0,
-		0, 0, 1, 0,
-		1, 1, 1, 0,
-		0, 0, 0, 0,
+		3, 0,
+		{
+			0, 0, 1, 0,
+			1, 1, 1, 0,
+			0, 0, 0, 0,
+			0, 0, 0, 0,
+		},
 	},
 	{	/*   O   */
-		0, 0, 0, 0,
-		0, 1, 1, 0,
-		0, 1, 1, 0,
-		0, 0, 0, 0,
+		2, 1,
+		{
+			0, 1, 1, 0,
+			0, 1, 1, 0,
+			0, 0, 0, 0,
+			0, 0, 0, 0,
+		},
 	},
 	{	/*   S   */
-		0, 0, 0, 0,
-		0, 1, 1, 0,
-		1, 1, 0, 0,
-		0, 0, 0, 0,
-	},
-	{	/*   Z   */
-		0, 0, 0, 0,
-		1, 1, 0, 0,
-		0, 1, 1, 0,
-		0, 0, 0, 0,
+		3, 0,
+		{
+			0, 1, 1, 0,
+			1, 1, 0, 0,
+			0, 0, 0, 0,
+			0, 0, 0, 0,
+		},
 	},
 	{	/*   T   */
-		0, 0, 0, 0,
-		0, 1, 0, 0,
-		1, 1, 1, 0,
-		0, 0, 0, 0,
+		3, 0,
+		{
+			0, 1, 0, 0,
+			1, 1, 1, 0,
+			0, 0, 0, 0,
+			0, 0, 0, 0,
+		},
+	},
+	{	/*   Z   */
+		3, 0,
+		{
+			1, 1, 0, 0,
+			0, 1, 1, 0,
+			0, 0, 0, 0,
+			0, 0, 0, 0,
+		},
 	},
 };
 
-static int map_index_clockwise(int x, int y);
-static int map_index_anticlockwise(int x, int y);
+static int map_index_clockwise(int x, int y, int size, int offset);
+static int map_index_anticlockwise(int x, int y, int size, int offset);
 static void swap_bitmaps(int (*b1)[TETROMINO_BITMAP_SIZE], int (*b2)[TETROMINO_BITMAP_SIZE]);
-static void rotate_tetromino(Tetromino *tetromino, int (*index_map)(int, int));
+static void rotate_tetromino(Tetromino *tetromino, int (*index_map)(int, int, int, int));
 
 void initialize_tetromino(Tetromino *tetromino, int pos)
 {
-	int i, bitmap_id;
+	int i;
+	size_t shape_count = sizeof(SHAPES) / sizeof(SHAPES[0]);
 	static int id = 2;
 	tetromino->id = id++;
 	tetromino->pos = pos;
-	bitmap_id = rand() % NUM_OF_TETROMINO_TYPES;
+	tetromino->shape_id = rand() % shape_count;
 	for (i = 0; i < TETROMINO_BITMAP_SIZE; ++i)
 	{
-		tetromino->bitmap[i] = TETROMINO_BITMAPS[bitmap_id][i];
+		tetromino->bitmap[i] = SHAPES[tetromino->shape_id].bitmap[i];
 	}
 }
 
@@ -79,14 +105,14 @@ void rotate_tetromino_anticlockwise(Tetromino *tetromino)
 	rotate_tetromino(tetromino, map_index_anticlockwise);
 }
 
-static int map_index_clockwise(int x, int y)
+static int map_index_clockwise(int x, int y, int size, int offset)
 {
-	return y + (TETROMINO_BITMAP_WIDTH - x - 1)*TETROMINO_BITMAP_WIDTH;
+	return (y + offset) + (size - x - 1 + offset)*TETROMINO_BITMAP_WIDTH;
 }
 
-static int map_index_anticlockwise(int x, int y)
+static int map_index_anticlockwise(int x, int y, int size, int offset)
 {
-	return (TETROMINO_BITMAP_WIDTH - y - 1) + x*TETROMINO_BITMAP_WIDTH;
+	return (size - y - 1 + offset) + (x - offset)*TETROMINO_BITMAP_WIDTH;
 }
 
 void swap_bitmaps(int (*b1)[TETROMINO_BITMAP_SIZE], int (*b2)[TETROMINO_BITMAP_SIZE])
@@ -100,16 +126,19 @@ void swap_bitmaps(int (*b1)[TETROMINO_BITMAP_SIZE], int (*b2)[TETROMINO_BITMAP_S
 	}
 }
 
-void rotate_tetromino(Tetromino *tetromino, int (*index_map)(int, int))
+void rotate_tetromino(Tetromino *tetromino, int (*index_map)(int, int, int, int))
 {
 	int x, y;
-	int bitmap[TETROMINO_BITMAP_SIZE];
+	int shape_id = tetromino->shape_id;
+	int size = SHAPES[shape_id].size;
+	int offset = SHAPES[shape_id].offset;
+	int bitmap[TETROMINO_BITMAP_SIZE] = {0};
 
-	for (y = 0; y < TETROMINO_BITMAP_HEIGHT; ++y)
+	for (y = 0; y < size; ++y)
 	{
-		for (x = 0; x < TETROMINO_BITMAP_WIDTH; ++x)
+		for (x = offset; x < offset+size; ++x)
 		{
-			bitmap[x + y*TETROMINO_BITMAP_WIDTH] = tetromino->bitmap[index_map(x, y)];
+			bitmap[x + y*TETROMINO_BITMAP_WIDTH] = tetromino->bitmap[index_map(x, y, size, offset)];
 		}
 	}
 

@@ -8,6 +8,7 @@
 typedef struct Tetromino
 {
 	int id;
+	int shape_id;
 	int pos;
 	int bitmap[TETROMINO_BITMAP_SIZE];
 } Tetromino;
