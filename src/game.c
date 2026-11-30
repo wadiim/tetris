@@ -8,6 +8,7 @@
 
 #include <time.h>
 #include <errno.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -71,6 +72,9 @@ void game_loop(Game *game)
 {
 	int input;
 	clock_t start = clock();
+	float elapsed;
+	bool is_colliding = false;
+	bool is_soft_drop = false;
 
 	while ((input = get_input()) != 'q')
 	{
@@ -94,17 +98,22 @@ void game_loop(Game *game)
 		case ARROW_UP:
 			rotate_active_tetromino_anticlockwise(game->tetris);
 			break;
+		case ' ':
+			is_soft_drop = !is_soft_drop;
+			break;
 		case ENTER:
 			drop_active_tetromino(game->tetris);
 			break;
 		}
 
-		if (input == ' ' || ((float)(clock() - start) / CLOCKS_PER_SEC) > 0.0004)
+		elapsed = (float)(clock() - start) / CLOCKS_PER_SEC;
+		if (is_soft_drop || elapsed > 0.0004)
 		{
-			if (move_active_tetromino_down(game->tetris) == 0
-				&& handle_bottom_collision(game) == 0)
+			is_colliding = move_active_tetromino_down(game->tetris) == 0;
+			if (is_colliding)
 			{
-				return;
+				if (handle_bottom_collision(game) == 0) return;
+				is_soft_drop = false;
 			}
 			start = clock();
 		}

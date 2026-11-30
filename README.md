@@ -36,7 +36,7 @@ Enter the following command from the project's root directory to run the program
 | <kbd>→</kbd> / <kbd>L</kbd> | Move tetromino right |
 | <kbd>↓</kbd> / <kbd>J</kbd> | Rotate tetromino clockwise |
 | <kbd>↑</kbd> / <kbd>K</kbd> | Rotate tetromino anticlockwise |
-| <kbd>Spacebar</kbd> | Increase falling speed |
+| <kbd>Spacebar</kbd> | Toggle soft drop (i.e. increased falling speed) |
 | <kbd>Enter</kbd> | Drop tetromino |
 | <kbd>Q</kbd> | Quit |
 
