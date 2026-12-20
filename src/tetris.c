@@ -1,12 +1,12 @@
-#include "tetromino.h"
-#include "tetris.h"
-#include "utils.h"
-#include "term.h"
-
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 #include <errno.h>
+
+#include "tetromino.h"
+#include "tetris.h"
+#include "utils.h"
+#include "term.h"
 
 #define CELLS_SIZE BOARD_ROWS*BOARD_COLS
 #define START_POS BOARD_COLS + BOARD_COLS/2 - TETROMINO_BITMAP_WIDTH/2
@@ -26,28 +26,24 @@ void initialize_tetris(Tetris *tetris)
 
 	tetris->active_tetromino = NULL;
 
-	if ((tetris->cells = calloc(CELLS_SIZE, sizeof(int))) == NULL)
-	{
+	if ((tetris->cells = calloc(CELLS_SIZE, sizeof(int))) == NULL) {
 		die("Failed to initialize tetris");
 	}
 
 	/* Add horizontal borders */
-	for (i = 0; i < BOARD_COLS; ++i)
-	{
+	for (i = 0; i < BOARD_COLS; ++i) {
 		tetris->cells[i] = 1;
 		tetris->cells[CELLS_SIZE - i - 1] = 1;
 	}
 
 	/* Add vertical borders */
-	for (i = BOARD_COLS; i < CELLS_SIZE; i += BOARD_COLS)
-	{
+	for (i = BOARD_COLS; i < CELLS_SIZE; i += BOARD_COLS) {
 		tetris->cells[i-1] = 1;
 		tetris->cells[i] = 1;
 	}
 
 	/* Initialize next tetromino */
-	if ((tetris->next_tetromino = malloc(sizeof(Tetromino))) == NULL)
-	{
+	if ((tetris->next_tetromino = malloc(sizeof(Tetromino))) == NULL) {
 		die("Failed to initialize next tetromino");
 	}
 	initialize_tetromino(tetris->next_tetromino, START_POS);
@@ -63,8 +59,7 @@ int add_new_tetromino(Tetris *tetris)
 {
 	free(tetris->active_tetromino);
 	tetris->active_tetromino = tetris->next_tetromino;
-	if ((tetris->next_tetromino = malloc(sizeof(Tetromino))) == NULL)
-	{
+	if ((tetris->next_tetromino = malloc(sizeof(Tetromino))) == NULL) {
 		die("Failed to add new tetromino");
 	}
 	initialize_tetromino(tetris->next_tetromino, START_POS);
@@ -88,16 +83,18 @@ int move_active_tetromino_down(Tetris *tetris)
 
 int rotate_active_tetromino_clockwise(Tetris *tetris)
 {
-	return rotate_active_tetromino(tetris,
-			rotate_tetromino_clockwise,
-			rotate_tetromino_anticlockwise);
+	return rotate_active_tetromino(
+		tetris,
+		rotate_tetromino_clockwise,
+		rotate_tetromino_anticlockwise);
 }
 
 int rotate_active_tetromino_anticlockwise(Tetris *tetris)
 {
-	return rotate_active_tetromino(tetris,
-			rotate_tetromino_anticlockwise,
-			rotate_tetromino_clockwise);
+	return rotate_active_tetromino(
+		tetris,
+		rotate_tetromino_anticlockwise,
+		rotate_tetromino_clockwise);
 }
 
 void drop_active_tetromino(Tetris *tetris)
@@ -113,22 +110,17 @@ int remove_full_rows(Tetris *tetris)
 	int start = tetris->active_tetromino->pos / BOARD_COLS;
 	int end = (start + TETROMINO_BITMAP_HEIGHT + 1 > BOARD_ROWS - 1) ? BOARD_ROWS - 1 : start + TETROMINO_BITMAP_HEIGHT + 1;
 
-	for (row = start; row < end; ++row)
-	{
+	for (row = start; row < end; ++row) {
 		is_full = 1;
-		for (col = 1; col < BOARD_COLS - 1; ++col)
-		{
-			if (tetris->cells[col + row*BOARD_COLS] == 0)
-			{
+		for (col = 1; col < BOARD_COLS - 1; ++col) {
+			if (tetris->cells[col + row*BOARD_COLS] == 0) {
 				is_full = 0;
 				break;
 			}
 		}
 
-		if (is_full == 1)
-		{
-			for (col = 1; col < BOARD_COLS - 1; ++col)
-			{
+		if (is_full == 1) {
+			for (col = 1; col < BOARD_COLS - 1; ++col) {
 				tetris->cells[col + row*BOARD_COLS] = 0;
 			}
 			++num_of_rows_removed;
@@ -146,21 +138,16 @@ void remove_empty_rows(Tetris *tetris)
 	for (row = BOARD_ROWS - 2; row >= start; --row)
 	{
 		is_empty = 1;
-		for (col = 1; col < BOARD_COLS - 1; ++col)
-		{
-			if (tetris->cells[col + row*BOARD_COLS] != 0)
-			{
+		for (col = 1; col < BOARD_COLS - 1; ++col) {
+			if (tetris->cells[col + row*BOARD_COLS] != 0) {
 				is_empty = 0;
 				break;
 			}
 		}
 
-		if (is_empty == 1)
-		{
-			for (col = 1; col < BOARD_COLS - 1; ++col)
-			{
-				for (tmp_row = row; tmp_row > 1; --tmp_row)
-				{
+		if (is_empty == 1) {
+			for (col = 1; col < BOARD_COLS - 1; ++col) {
+				for (tmp_row = row; tmp_row > 1; --tmp_row) {
 					tetris->cells[col + tmp_row*BOARD_COLS] = tetris->cells[col + (tmp_row - 1)*BOARD_COLS];
 				}
 			}
@@ -173,14 +160,13 @@ void remove_empty_rows(Tetris *tetris)
 static int is_colliding(Tetris *tetris, int new_pos)
 {
 	int x, y;
-	for (y = 0; y < TETROMINO_BITMAP_WIDTH; ++y)
-	{
-		for (x = 0; x < TETROMINO_BITMAP_WIDTH; ++x)
-		{
-			if (tetris->active_tetromino->bitmap[x + y*TETROMINO_BITMAP_WIDTH] == 1
+	for (y = 0; y < TETROMINO_BITMAP_WIDTH; ++y) {
+		for (x = 0; x < TETROMINO_BITMAP_WIDTH; ++x) {
+			if (
+				tetris->active_tetromino->bitmap[x + y*TETROMINO_BITMAP_WIDTH] == 1
 				&& tetris->cells[new_pos + x + y*BOARD_COLS] != 0
-				&& tetris->cells[new_pos + x + y*BOARD_COLS] != tetris->active_tetromino->id)
-			{
+				&& tetris->cells[new_pos + x + y*BOARD_COLS] != tetris->active_tetromino->id
+			) {
 				return 1;
 			}
 		}
@@ -190,8 +176,7 @@ static int is_colliding(Tetris *tetris, int new_pos)
 
 int move_active_tetromino(Tetris *tetris, int step)
 {
-	if (is_colliding(tetris, tetris->active_tetromino->pos + step))
-	{
+	if (is_colliding(tetris, tetris->active_tetromino->pos + step)) {
 		return 0;
 	}
 	remove_tetromino(tetris, tetris->active_tetromino);
@@ -202,8 +187,7 @@ int move_active_tetromino(Tetris *tetris, int step)
 
 int insert_tetromino(Tetris *tetris, Tetromino *tetromino)
 {
-	if (is_colliding(tetris, tetromino->pos))
-	{
+	if (is_colliding(tetris, tetromino->pos)) {
 		return 0;
 	}
 	overwrite_tetromino(tetris, tetromino, tetromino->id);
@@ -218,12 +202,9 @@ void remove_tetromino(Tetris *tetris, Tetromino *tetromino)
 void overwrite_tetromino(Tetris *tetris, Tetromino *tetromino, int val)
 {
 	int x, y;
-	for (y = 0; y < TETROMINO_BITMAP_WIDTH; ++y)
-	{
-		for (x = 0; x < TETROMINO_BITMAP_WIDTH; ++x)
-		{
-			if (tetromino->bitmap[x + y*TETROMINO_BITMAP_WIDTH] == 1)
-			{
+	for (y = 0; y < TETROMINO_BITMAP_WIDTH; ++y) {
+		for (x = 0; x < TETROMINO_BITMAP_WIDTH; ++x) {
+			if (tetromino->bitmap[x + y*TETROMINO_BITMAP_WIDTH] == 1) {
 				tetris->cells[tetromino->pos + x + y*BOARD_COLS] = val;
 			}
 		}
@@ -235,13 +216,10 @@ static int rotate_active_tetromino(Tetris *tetris, void (*rotate)(Tetromino *tet
 	int ret;
 	remove_tetromino(tetris, tetris->active_tetromino);
 	rotate(tetris->active_tetromino);
-	if (is_colliding(tetris, tetris->active_tetromino->pos))
-	{
+	if (is_colliding(tetris, tetris->active_tetromino->pos)) {
 		undo(tetris->active_tetromino);
 		ret = 0;
-	}
-	else
-	{
+	} else {
 		ret = 1;
 	}
 	insert_tetromino(tetris, tetris->active_tetromino);

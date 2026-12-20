@@ -1,9 +1,9 @@
-#include "game.h"
-#include "term.h"
-
 #include <time.h>
 #include <stdlib.h>
 #include <signal.h>
+
+#include "game.h"
+#include "term.h"
 
 static void handle_signal(int signal);
 
