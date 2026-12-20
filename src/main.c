@@ -1,10 +1,14 @@
 #include <time.h>
 #include <stdlib.h>
 #include <signal.h>
+#include <stdio.h>
 
 #include "game.h"
 #include "term.h"
 
+static int final_score = -1;
+
+static void show_score(void);
 static void handle_signal(int signal);
 
 int main()
@@ -14,6 +18,7 @@ int main()
 	srand(time(NULL));
 
 	initialize_game(&game);
+	atexit(show_score);
 
 	switch_to_alternate_buffer();
 	atexit(switch_to_normal_buffer);
@@ -27,8 +32,16 @@ int main()
 
 	game_loop(&game);
 
+	final_score = game.score;
 	terminate_game(&game);
+
 	return 0;
+}
+
+void show_score(void)
+{
+	if (final_score < 0) return;
+	printf("Score: %d\n", final_score);
 }
 
 void handle_signal(int signal)
