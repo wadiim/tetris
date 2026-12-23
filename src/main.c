@@ -11,7 +11,7 @@ static int final_score = -1;
 static void show_score(void);
 static void handle_signal(int signal);
 
-int main()
+int main(void)
 {
 	Game game;
 
