@@ -1,18 +1,18 @@
 #define _DEFAULT_SOURCE
 
-#include <time.h>
 #include <errno.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "game.h"
 #include "term.h"
-#include "utils.h"
 #include "tetris.h"
 #include "tetromino.h"
+#include "utils.h"
 
 #define PREVIEW_ROWS 8
 #define PREVIEW_COLS 8
@@ -54,14 +54,17 @@ static char *BOX_SEQS[] = {
 };
 
 static void update_screen(Game *game);
-static int *get_cell_neighbours(int idx, int width, int *cells);
-static char *cell_to_box_seq(int idx, int width, int *cells);
-static char *get_board_string(Tetris *tetris, int start_x, int start_y);
-static char *get_preview_string(Tetris *tetris, int start_x, int start_y);
+static int *get_cell_neighbours(size_t idx, unsigned width, int *cells);
+static char *cell_to_box_seq(size_t idx, unsigned width, int *cells);
+static char *get_board_string(
+	Tetris *tetris, unsigned start_x, unsigned start_y);
+static char *get_preview_string(
+	Tetris *tetris, unsigned start_x, unsigned start_y);
 static int *get_preview_bitmap(Tetromino *tetromino);
-static char *get_score_view_string(Game *game, int start_x, int start_y);
+static char *get_score_view_string(
+	Game *game, unsigned start_x, unsigned start_y);
 static int handle_bottom_collision(Game *game);
-static void update_score(Game *game, int num_of_rows_removed);
+static void update_score(Game *game, unsigned num_of_rows_removed);
 
 void initialize_game(Game *game)
 {
@@ -79,12 +82,11 @@ void terminate_game(Game *game)
 
 void game_loop(Game *game)
 {
-	int input;
 	clock_t start = clock();
-	float elapsed;
 	bool is_colliding = false;
 	bool is_soft_drop = false;
 
+	int input;
 	while ((input = get_input()) != 'q') {
 		if (input == 0) continue;
 
@@ -114,7 +116,7 @@ void game_loop(Game *game)
 			break;
 		}
 
-		elapsed = (float)(clock() - start) / CLOCKS_PER_SEC;
+		float elapsed = (float)(clock() - start) / CLOCKS_PER_SEC;
 		if (is_soft_drop || elapsed > 0.0004) {
 			is_colliding = move_active_tetromino_down(game->tetris) == 0;
 			if (is_colliding) {
@@ -130,26 +132,20 @@ void game_loop(Game *game)
 
 static void update_screen(Game *game)
 {
-	int wrows, wcols, start_x, start_y;
-
-	char *board_string;
-	char *preview_string;
-	char *score_view_string;
-
+	int wrows, wcols;
 	get_window_size(&wcols, &wrows);
-
 	if (wcols < CANVAS_WIDTH_IN_CHARS || wrows < CANVAS_HEIGHT_IN_CHARS) {
 		die("Too small window size");
 	}
 
-	start_x = (wcols - CELL_WIDTH_IN_CHARS*BOARD_COLS - PREVIEW_COLS) / 2;
-	start_y = (wrows - BOARD_ROWS) / 2;
+	int start_x = (wcols - CELL_WIDTH_IN_CHARS*BOARD_COLS - PREVIEW_COLS) / 2;
+	int start_y = (wrows - BOARD_ROWS) / 2;
 
-	board_string = get_board_string(game->tetris, start_x, start_y);
+	char *board_string = get_board_string(game->tetris, start_x, start_y);
 	start_x += (BOARD_COLS - 1)*CELL_WIDTH_IN_CHARS;
-	preview_string = get_preview_string(game->tetris, start_x, start_y);
+	char *preview_string = get_preview_string(game->tetris, start_x, start_y);
 	start_y += PREVIEW_ROWS;
-	score_view_string = get_score_view_string(game, start_x, start_y);
+	char *score_view_string = get_score_view_string(game, start_x, start_y);
 
 	write(STDOUT_FILENO, board_string, strlen(board_string));
 	write(STDOUT_FILENO, preview_string, strlen(preview_string));
@@ -160,20 +156,20 @@ static void update_screen(Game *game)
 	free(board_string);
 }
 
-static int *get_cell_neighbours(int idx, int width, int *cells)
+static int *get_cell_neighbours(size_t idx, unsigned width, int *cells)
 {
 	int *n = malloc(4*sizeof(int));
 	if (n == NULL) {
 		die("Failed to get cell's neighbours");
 	}
-	n[0] = (idx - width - 1 < 0) ? 0 : cells[idx - width - 1];
-	n[1] = (idx - width < 0) ? 0 : cells[idx - width];
-	n[2] = (idx - 1 < 0) ? 0 : cells[idx - 1];
+	n[0] = (idx < width + 1) ? 0 : cells[idx - width - 1];
+	n[1] = (idx < width) ? 0 : cells[idx - width];
+	n[2] = (idx < 1) ? 0 : cells[idx - 1];
 	n[3] = cells[idx];
 	return n;
 }
 
-static char *cell_to_box_seq(int idx, int width, int *cells)
+static char *cell_to_box_seq(size_t idx, unsigned width, int *cells)
 {
 	int bchar_idx = 0;
 	int *n = get_cell_neighbours(idx, width, cells);
@@ -185,23 +181,26 @@ static char *cell_to_box_seq(int idx, int width, int *cells)
 	return BOX_SEQS[bchar_idx];
 }
 
-static char *get_board_string(Tetris *tetris, int start_x, int start_y)
+static char *get_board_string(
+	Tetris *tetris, unsigned start_x, unsigned start_y)
 {
-	char *bchars;
-	int i, str_pos = 0;
+	size_t str_pos = 0;
 
 	char *str = malloc(BOARD_CAPACITY_IN_BYTES*sizeof(char));
 	if (str == NULL) {
 		die("Failed to generate string representation of tetris");
 	}
 
-	for (i = BOARD_COLS; i < BOARD_COLS*BOARD_ROWS; ++i) {
+	for (size_t i = BOARD_COLS; i < BOARD_COLS*BOARD_ROWS; ++i) {
 		if (i % BOARD_COLS == 0) {
-			str_pos += sprintf(str + str_pos, "\x1b[%i;%iH", start_y + (i / BOARD_COLS), start_x);
+			str_pos += sprintf(
+				str + str_pos,
+				"\x1b[%zu;%iH",
+				start_y + (i / BOARD_COLS), start_x);
 			continue;
 		}
 
-		bchars = cell_to_box_seq(i, BOARD_COLS, tetris->cells);
+		char *bchars = cell_to_box_seq(i, BOARD_COLS, tetris->cells);
 		memcpy(str + str_pos, bchars, strlen(bchars));
 		str_pos += strlen(bchars);
 	}
@@ -210,11 +209,10 @@ static char *get_board_string(Tetris *tetris, int start_x, int start_y)
 	return str;
 }
 
-static char *get_preview_string(Tetris *tetris, int start_x, int start_y)
+static char *get_preview_string(Tetris *tetris,
+	unsigned start_x, unsigned start_y)
 {
-	char *bchars;
-	int row, col, str_pos = 0;
-
+	size_t str_pos = 0;
 	int *bitmap = get_preview_bitmap(tetris->next_tetromino);
 
 	char *str = malloc(PREVIEW_CAPACITY*sizeof(char));
@@ -222,10 +220,16 @@ static char *get_preview_string(Tetris *tetris, int start_x, int start_y)
 		die("Failed to allocate string for tetromino preview");
 	}
 
-	for (row = 1; row < PREVIEW_ROWS; ++row) {
-		str_pos += sprintf(str + str_pos, "\x1b[%i;%iH", row + start_y, start_x);
-		for (col = 1; col < PREVIEW_COLS; ++col) {
-			bchars = cell_to_box_seq(row*PREVIEW_COLS + col, PREVIEW_COLS, bitmap);
+	for (size_t row = 1; row < PREVIEW_ROWS; ++row) {
+		str_pos += sprintf(
+			str + str_pos,
+			"\x1b[%zu;%iH",
+			row + start_y, start_x);
+		for (size_t col = 1; col < PREVIEW_COLS; ++col) {
+			char *bchars = cell_to_box_seq(
+				row*PREVIEW_COLS + col,
+				PREVIEW_COLS,
+				bitmap);
 			memcpy(str + str_pos, bchars, strlen(bchars));
 			str_pos += strlen(bchars);
 		}
@@ -238,41 +242,43 @@ static char *get_preview_string(Tetris *tetris, int start_x, int start_y)
 
 static int *get_preview_bitmap(Tetromino *tetromino)
 {
-	int row, col, i;
 	int *bitmap = calloc(PREVIEW_COLS*PREVIEW_ROWS, sizeof(int));
 	if (bitmap == NULL) {
 		die("Failed to generate tetromino preview bitmap");
 	}
 
 	/* Generate borders */
-	for (i = 0; i < PREVIEW_COLS; ++i) {
+	for (size_t i = 0; i < PREVIEW_COLS; ++i) {
 		bitmap[i] = 1;
 		bitmap[PREVIEW_COLS*PREVIEW_ROWS - i - 1] = 1;
 		bitmap[i*PREVIEW_COLS] = 1;
 		bitmap[i*PREVIEW_COLS + (PREVIEW_COLS - 1)] = 1;
 	}
 
-	for (col = 0; col < TETROMINO_BITMAP_WIDTH; ++col) {
-		for (row = 0; row < TETROMINO_BITMAP_HEIGHT; ++row) {
-			bitmap[(row + 2)*PREVIEW_COLS + (col + 2)] = tetromino->bitmap[row*4 + col];
+	for (size_t col = 0; col < TETROMINO_BITMAP_WIDTH; ++col) {
+		for (size_t row = 0; row < TETROMINO_BITMAP_HEIGHT; ++row) {
+			size_t preview_idx = (row + 2)*PREVIEW_COLS + (col + 2);
+			bitmap[preview_idx] = tetromino->bitmap[row*4 + col];
 		}
 	}
 
 	return bitmap;
 }
 
-static char *get_score_view_string(Game *game, int start_x, int start_y)
+static char *get_score_view_string(
+	Game *game, unsigned start_x, unsigned start_y)
 {
-	int str_pos = 0, i;
 	char *str = malloc(3*SCORE_VIEW_COLS*MAX_BOX_SEQ_LEN_IN_BYTES*sizeof(char));
-
 	if (str == NULL) {
 		die("Failed to generate score view string");
 	}
 
-	str_pos += sprintf(str + str_pos, "\x1b[%i;%iH%s", start_y, start_x, BOX_SEQS[9]);
+	size_t str_pos = sprintf(
+		str,
+		"\x1b[%i;%iH%s",
+		start_y, start_x, BOX_SEQS[9]);
 
-	for (i = 0; i < (SCORE_VIEW_COLS / 2) + 1; ++i) {
+	for (size_t i = 0; i < (SCORE_VIEW_COLS / 2) + 1; ++i) {
 		str_pos += sprintf(str + str_pos, "%s", BOX_SEQS[10]);
 	}
 
@@ -287,10 +293,9 @@ static char *get_score_view_string(Game *game, int start_x, int start_y)
 		BOX_SEQS[5],
 		start_y + 2,
 		start_x,
-		BOX_SEQS[3]
-	);
+		BOX_SEQS[3]);
 
-	for (i = 0; i < (SCORE_VIEW_COLS / 2) + 1; ++i) {
+	for (size_t i = 0; i < (SCORE_VIEW_COLS / 2) + 1; ++i) {
 		str_pos += sprintf(str + str_pos, "%s", BOX_SEQS[10]);
 	}
 
@@ -312,7 +317,7 @@ static int handle_bottom_collision(Game *game)
 	return (add_new_tetromino(game->tetris) != 0);
 }
 
-static void update_score(Game *game, int num_of_rows_removed)
+static void update_score(Game *game, unsigned num_of_rows_removed)
 {
 	switch (num_of_rows_removed)
 	{

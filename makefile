@@ -1,4 +1,4 @@
-CFLAGS = -std=c89 -Wall -Wextra -Wpedantic
+CFLAGS = -std=c99 -Wall -Wextra -Wpedantic
 
 all: release
 
