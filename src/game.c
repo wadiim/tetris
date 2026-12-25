@@ -1,4 +1,5 @@
 #define _DEFAULT_SOURCE
+#define _POSIC_C_SOURCE 200809L
 
 #include <errno.h>
 #include <stdbool.h>
@@ -13,6 +14,14 @@
 #include "tetris.h"
 #include "tetromino.h"
 #include "utils.h"
+
+#define FPS 60
+#define CELLS_PER_SEC 2
+#define SOFT_DROP_CELLS_PER_SEC (4*CELLS_PER_SEC)
+#define ROW_REMOVAL_FRAMES 4
+
+#define USECS_IN_SEC 1e6
+#define NSECS_IN_SEC 1e9
 
 #define PREVIEW_ROWS 8
 #define PREVIEW_COLS 8
@@ -79,13 +88,23 @@ void terminate_game(Game *game)
 
 void game_loop(Game *game)
 {
-	clock_t start = clock();
 	bool is_colliding = false;
 	bool is_soft_drop = false;
 
+	struct timespec start, end;
+	clock_gettime(CLOCK_MONOTONIC, &start);
+
 	int input;
 	while ((input = get_input()) != 'q') {
-		if (input == 0) continue;
+		clock_gettime(CLOCK_MONOTONIC, &end);
+
+		double elapsed = (end.tv_sec - start.tv_sec)
+			+ (end.tv_nsec - start.tv_nsec) / NSECS_IN_SEC;
+
+		if (input == 0 && elapsed < 1.0/FPS) {
+			usleep((1.0/FPS - elapsed)*USECS_IN_SEC);
+			continue;
+		}
 
 		switch (input)
 		{
@@ -113,14 +132,18 @@ void game_loop(Game *game)
 			break;
 		}
 
-		float elapsed = (float)(clock() - start) / CLOCKS_PER_SEC;
-		if (is_soft_drop || elapsed > 0.0004) {
+		if (
+			(is_soft_drop && elapsed >= 1.0/SOFT_DROP_CELLS_PER_SEC)
+			|| elapsed >= 1.0/CELLS_PER_SEC
+		) {
 			is_colliding = move_active_tetromino_down(game->tetris) == 0;
 			if (is_colliding) {
-				if (handle_bottom_collision(game) == 0) return;
+				if (!handle_bottom_collision(game)) return;
 				is_soft_drop = false;
 			}
-			start = clock();
+			start = end;
+		} else if (input == 0) {
+			continue;
 		}
 
 		update_screen(game);
@@ -302,10 +325,10 @@ static char *get_score_view_string(Game *game, size_t start_x, size_t start_y)
 static bool handle_bottom_collision(Game *game)
 {
 	size_t num_of_rows_removed = remove_full_rows(game->tetris);
-	if (num_of_rows_removed) {
+	if (num_of_rows_removed > 0) {
 		update_score(game, num_of_rows_removed);
 		update_screen(game);
-		usleep(400000);
+		usleep((float)USECS_IN_SEC/FPS * ROW_REMOVAL_FRAMES);
 		remove_empty_rows(game->tetris);
 	}
 	return (add_new_tetromino(game->tetris) != 0);
