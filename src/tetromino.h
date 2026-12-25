@@ -8,12 +8,12 @@
 typedef struct Tetromino
 {
 	int id;
-	int shape_id;
-	int pos;
+	size_t shape_id;
+	size_t pos;
 	int bitmap[TETROMINO_BITMAP_SIZE];
 } Tetromino;
 
-void initialize_tetromino(Tetromino *tetromino, int pos);
+void initialize_tetromino(Tetromino *tetromino, size_t pos);
 void rotate_tetromino_clockwise(Tetromino *tetromino);
 void rotate_tetromino_anticlockwise(Tetromino *tetromino);
 

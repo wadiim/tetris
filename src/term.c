@@ -15,7 +15,7 @@ static struct termios orig_termios;
 static struct sigaction sa;
 
 static int get_char(void *c);
-static void get_cursor_position(int *x, int *y);
+static void get_cursor_position(size_t *x, size_t *y);
 
 void switch_to_alternate_buffer(void)
 {
@@ -56,7 +56,7 @@ void set_window_title(const char *title)
 	}
 }
 
-void get_window_size(int *x, int *y)
+void get_window_size(size_t *x, size_t *y)
 {
 	struct winsize ws;
 	if (
@@ -125,22 +125,21 @@ int get_input(void)
 
 int get_char(void *c)
 {
-	int nread = read(STDIN_FILENO, c, 1);
+	ssize_t nread = read(STDIN_FILENO, c, 1);
 	if (nread == -1 && errno != EAGAIN) {
 		die("Failed to get input");
 	}
 	return nread;
 }
 
-void get_cursor_position(int *x, int *y)
+void get_cursor_position(size_t *x, size_t *y)
 {
-	unsigned i = 0;
-	char buf[32];
-
 	if (write(STDOUT_FILENO, "\x1b[6n", 4) != 4) {
 		die("Failed to get cursor position");
 	}
 
+	size_t i = 0;
+	char buf[32];
 	while (i < sizeof(buf) - 1) {
 		if (read(STDIN_FILENO, &buf[i], 1) != 1) break;
 		if (buf[i] == 'R') break;
@@ -148,13 +147,13 @@ void get_cursor_position(int *x, int *y)
 	}
 	buf[i] = '\0';
 	if (x != NULL) {
-		if (sscanf(&buf[4], "%i", x) != 1) {
+		if (sscanf(&buf[4], "%zu", x) != 1) {
 			die("Failed to get cursor position");
 		}
 		--(*x);
 	}
 	if (y != NULL) {
-		if (sscanf(&buf[2], "%i", y) != 1) {
+		if (sscanf(&buf[2], "%zu", y) != 1) {
 			die("Failed to get cursor position");
 		}
 		--(*y);
