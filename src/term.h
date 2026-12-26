@@ -1,6 +1,8 @@
 #ifndef TERM_H
 #define TERM_H
 
+struct timeval;
+
 enum KEY
 {
 	ENTER = 13,
@@ -19,7 +21,7 @@ void set_window_title(const char *title);
 void get_window_size(size_t *x, size_t *y);
 void switch_to_raw_mode(void);
 void switch_to_cooked_mode(void);
-int get_input(void);
+int get_input_or_timeout(struct timeval *tv);
 void clear_screen(void);
 void init_sigaction(void);
 void create_signal_handler(int signal, void (*handler)(int));

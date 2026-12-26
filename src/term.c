@@ -7,6 +7,7 @@
 #include <unistd.h>
 #include <termios.h>
 #include <sys/ioctl.h>
+#include <sys/select.h>
 
 #include "term.h"
 #include "utils.h"
@@ -100,27 +101,33 @@ void switch_to_cooked_mode(void)
 	}
 }
 
-int get_input(void)
+int get_input_or_timeout(struct timeval *tv)
 {
+	fd_set readfds;
+	FD_ZERO(&readfds);
+	FD_SET(STDIN_FILENO, &readfds);
+
 	unsigned char c, buf[2] = { 0 };
-	if (get_char(&c) != 1) return -1;
+	int status = select(STDIN_FILENO+1, &readfds, NULL, NULL, tv);
+	if (status > 0 && FD_ISSET(STDIN_FILENO, &readfds) && get_char(&c) == 1) {
+		if (c == ESC) {
+			if (get_char(&buf[0]) == -1) return ESC;
+			if (get_char(&buf[1]) == -1) return ESC;
 
-	if (c == ESC) {
-		if (get_char(&buf[0]) == -1) return ESC;
-		if (get_char(&buf[1]) == -1) return ESC;
+			switch (buf[1])
+			{
+			case 'A': return ARROW_UP;
+			case 'B': return ARROW_DOWN;
+			case 'C': return ARROW_RIGHT;
+			case 'D': return ARROW_LEFT;
+			}
 
-		switch (buf[1])
-		{
-		case 'A': return ARROW_UP;
-		case 'B': return ARROW_DOWN;
-		case 'C': return ARROW_RIGHT;
-		case 'D': return ARROW_LEFT;
+			return ESC;
+		} else {
+			return c;
 		}
-
-		return ESC;
-	} else {
-		return c;
 	}
+	return -1;
 }
 
 int get_char(void *c)

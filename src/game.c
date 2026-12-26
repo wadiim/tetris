@@ -15,10 +15,9 @@
 #include "tetromino.h"
 #include "utils.h"
 
-#define FPS 60
 #define CELLS_PER_SEC 2
 #define SOFT_DROP_CELLS_PER_SEC (4*CELLS_PER_SEC)
-#define ROW_REMOVAL_FRAMES 4
+#define ROW_REMOVALS_PER_SEC 4
 
 #define USECS_IN_SEC 1e6
 #define NSECS_IN_SEC 1e9
@@ -88,24 +87,18 @@ void terminate_game(Game *game)
 
 void game_loop(Game *game)
 {
-	bool is_colliding = false;
 	bool is_soft_drop = false;
 
 	struct timespec start, end;
 	clock_gettime(CLOCK_MONOTONIC, &start);
 
+	struct timeval tv = {
+		.tv_sec = 0,
+		.tv_usec = 0,
+	};
+
 	int input;
-	while ((input = get_input()) != 'q') {
-		clock_gettime(CLOCK_MONOTONIC, &end);
-
-		double elapsed = (end.tv_sec - start.tv_sec)
-			+ (end.tv_nsec - start.tv_nsec) / NSECS_IN_SEC;
-
-		if (input == 0 && elapsed < 1.0/FPS) {
-			usleep((1.0/FPS - elapsed)*USECS_IN_SEC);
-			continue;
-		}
-
+	while ((input = get_input_or_timeout(&tv)) != 'q') {
 		switch (input)
 		{
 		case 'h':
@@ -132,21 +125,27 @@ void game_loop(Game *game)
 			break;
 		}
 
-		if (
-			(is_soft_drop && elapsed >= 1.0/SOFT_DROP_CELLS_PER_SEC)
-			|| elapsed >= 1.0/CELLS_PER_SEC
-		) {
-			is_colliding = move_active_tetromino_down(game->tetris) == 0;
+		clock_gettime(CLOCK_MONOTONIC, &end);
+		double elapsed = (end.tv_sec - start.tv_sec)
+			+ (end.tv_nsec - start.tv_nsec) / NSECS_IN_SEC;
+		double step_time = (is_soft_drop)
+			? 1.0/SOFT_DROP_CELLS_PER_SEC : 1.0/CELLS_PER_SEC;
+
+		bool is_time_to_move_down = elapsed >= step_time;
+		if (is_time_to_move_down) {
+			bool is_colliding = move_active_tetromino_down(game->tetris) == 0;
 			if (is_colliding) {
 				if (!handle_bottom_collision(game)) return;
 				is_soft_drop = false;
 			}
 			start = end;
-		} else if (input == 0) {
-			continue;
+			tv.tv_usec = USECS_IN_SEC*step_time;
+		} else {
+			tv.tv_usec = USECS_IN_SEC*(step_time - elapsed);
 		}
+		tv.tv_sec = 0;
 
-		update_screen(game);
+		if (is_time_to_move_down || input > 0) update_screen(game);
 	}
 }
 
@@ -328,7 +327,7 @@ static bool handle_bottom_collision(Game *game)
 	if (num_of_rows_removed > 0) {
 		update_score(game, num_of_rows_removed);
 		update_screen(game);
-		usleep((float)USECS_IN_SEC/FPS * ROW_REMOVAL_FRAMES);
+		usleep(USECS_IN_SEC/ROW_REMOVALS_PER_SEC);
 		remove_empty_rows(game->tetris);
 	}
 	return (add_new_tetromino(game->tetris) != 0);
