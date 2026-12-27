@@ -10,7 +10,11 @@ enum KEY
 	ARROW_LEFT = 164,
 	ARROW_UP,
 	ARROW_RIGHT,
-	ARROW_DOWN
+	ARROW_DOWN,
+	SHIFT_ARROW_LEFT,
+	SHIFT_ARROW_UP,
+	SHIFT_ARROW_RIGHT,
+	SHIFT_ARROW_DOWN,
 };
 
 void switch_to_alternate_buffer(void);

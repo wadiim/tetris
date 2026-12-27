@@ -32,10 +32,12 @@ Enter the following command from the project's root directory to run the program
 
 | Keystroke | Effect |
 | --- | --- |
-| <kbd>←</kbd> / <kbd>H</kbd> | Move tetromino left |
-| <kbd>→</kbd> / <kbd>L</kbd> | Move tetromino right |
-| <kbd>↓</kbd> / <kbd>J</kbd> | Rotate tetromino clockwise |
-| <kbd>↑</kbd> / <kbd>K</kbd> | Rotate tetromino anticlockwise |
+| <kbd>←</kbd>/<kbd>H</kbd> | Move tetromino left |
+| <kbd>→</kbd>/<kbd>L</kbd> | Move tetromino right |
+| <kbd>SHIFT</kbd> + <kbd>←</kbd>/<kbd>H</kbd> | Move tetromino to the leftmost position |
+| <kbd>SHIFT</kbd> + <kbd>→</kbd>/<kbd>L</kbd> | Move tetromino to the rightmost position |
+| <kbd>↓</kbd>/<kbd>J</kbd> | Rotate tetromino clockwise |
+| <kbd>↑</kbd>/<kbd>K</kbd> | Rotate tetromino anticlockwise |
 | <kbd>Spacebar</kbd> | Toggle soft drop (i.e. increased falling speed) |
 | <kbd>Enter</kbd> | Drop tetromino |
 | <kbd>Q</kbd> | Quit |

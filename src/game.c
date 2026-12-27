@@ -117,6 +117,14 @@ void game_loop(Game *game)
 		case ARROW_UP:
 			rotate_active_tetromino_anticlockwise(game->tetris);
 			break;
+		case 'H':
+		case SHIFT_ARROW_LEFT:
+			while (move_active_tetromino_left(game->tetris)) {}
+			break;
+		case 'L':
+		case SHIFT_ARROW_RIGHT:
+			while (move_active_tetromino_right(game->tetris)) {}
+			break;
 		case ' ':
 			is_soft_drop = !is_soft_drop;
 			break;

@@ -1,13 +1,14 @@
 #define _XOPEN_SOURCE 700
 
-#include <stdio.h>
 #include <errno.h>
-#include <stdlib.h>
 #include <signal.h>
-#include <unistd.h>
-#include <termios.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <sys/ioctl.h>
 #include <sys/select.h>
+#include <termios.h>
+#include <unistd.h>
 
 #include "term.h"
 #include "utils.h"
@@ -107,13 +108,28 @@ int get_input_or_timeout(struct timeval *tv)
 	FD_ZERO(&readfds);
 	FD_SET(STDIN_FILENO, &readfds);
 
-	unsigned char c, buf[2] = { 0 };
+	unsigned char c, buf[5] = { 0 };
 	int status = select(STDIN_FILENO+1, &readfds, NULL, NULL, tv);
 	if (status > 0 && FD_ISSET(STDIN_FILENO, &readfds) && get_char(&c) == 1) {
-		if (c == ESC) {
-			if (get_char(&buf[0]) == -1) return ESC;
-			if (get_char(&buf[1]) == -1) return ESC;
+		if (c != ESC) return c;
 
+		if (get_char(&buf[0]) == -1) return ESC;
+		if (get_char(&buf[1]) == -1) return ESC;
+
+		if (buf[0] == '[' && buf[1] == '1') {
+			for (size_t i = 2; i < 5; ++i) {
+				if (get_char(&buf[i]) == -1) return ESC;
+			}
+			if (memcmp(buf, "[1;2", 4) == 0) {
+				switch (buf[4])
+				{
+				case 'A': return SHIFT_ARROW_UP;
+				case 'B': return SHIFT_ARROW_DOWN;
+				case 'C': return SHIFT_ARROW_RIGHT;
+				case 'D': return SHIFT_ARROW_LEFT;
+				}
+			}
+		} else if (buf[0] == '[') {
 			switch (buf[1])
 			{
 			case 'A': return ARROW_UP;
@@ -121,10 +137,8 @@ int get_input_or_timeout(struct timeval *tv)
 			case 'C': return ARROW_RIGHT;
 			case 'D': return ARROW_LEFT;
 			}
-
-			return ESC;
 		} else {
-			return c;
+			return ESC;
 		}
 	}
 	return -1;
