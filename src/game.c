@@ -308,7 +308,7 @@ static char *get_score_view_string(Game *game, size_t start_x, size_t start_y)
 
 	str_pos += sprintf(
 		str + str_pos,
-		"%s\x1b[%zu;%zuH%s%10i%s\x1b[%zu;%zuH%s",
+		"%s\x1b[%zu;%zuH%s%10zu%s\x1b[%zu;%zuH%s",
 		BOX_SEQS[12],
 		start_y + 1,
 		start_x,

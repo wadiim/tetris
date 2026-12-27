@@ -5,7 +5,7 @@ struct Tetris;
 
 typedef struct Game
 {
-	int score;
+	size_t score;
 	struct Tetris *tetris;
 } Game;
 
