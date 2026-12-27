@@ -166,7 +166,7 @@ static void update_screen(Game *game)
 	}
 
 	size_t start_x = (wcols - CELL_WIDTH_IN_CHARS*BOARD_COLS - PREVIEW_COLS) / 2;
-	size_t start_y = (wrows - BOARD_ROWS) / 2;
+	size_t start_y = (wrows - CANVAS_HEIGHT_IN_CHARS) / 2;
 
 	char *board_string = get_board_string(game->tetris, start_x, start_y);
 	start_x += (BOARD_COLS - 1)*CELL_WIDTH_IN_CHARS;
