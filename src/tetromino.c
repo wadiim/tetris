@@ -1,13 +1,14 @@
-#include <stdlib.h>
-#include <stdio.h>
 #include <errno.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 #include "tetromino.h"
 
 typedef struct TetrominoShape {
 	size_t size;
 	size_t offset;
-	int bitmap[TETROMINO_BITMAP_SIZE];
+	bool bitmap[TETROMINO_BITMAP_SIZE];
 } TetrominoShape;
 
 static TetrominoShape SHAPES[] = {
@@ -95,8 +96,8 @@ static size_t map_index_clockwise(
 static size_t map_index_anticlockwise(
 	size_t x, size_t y, size_t size, size_t offset);
 static void swap_bitmaps(
-	int (*b1)[TETROMINO_BITMAP_SIZE],
-	int (*b2)[TETROMINO_BITMAP_SIZE]);
+	bool (*b1)[TETROMINO_BITMAP_SIZE],
+	bool (*b2)[TETROMINO_BITMAP_SIZE]);
 static void rotate_tetromino(
 	Tetromino *tetromino,
 	size_t (*index_map)(size_t, size_t, size_t, size_t));
@@ -136,11 +137,11 @@ static size_t map_index_anticlockwise(
 }
 
 void swap_bitmaps(
-	int (*b1)[TETROMINO_BITMAP_SIZE],
-	int (*b2)[TETROMINO_BITMAP_SIZE])
+	bool (*b1)[TETROMINO_BITMAP_SIZE],
+	bool (*b2)[TETROMINO_BITMAP_SIZE])
 {
 	for (size_t i = 0; i < TETROMINO_BITMAP_SIZE; ++i) {
-		int tmp = (*b1)[i];
+		bool tmp = (*b1)[i];
 		(*b1)[i] = (*b2)[i];
 		(*b2)[i] = tmp;
 	}
@@ -153,7 +154,7 @@ void rotate_tetromino(
 	size_t shape_id = tetromino->shape_id;
 	size_t size = SHAPES[shape_id].size;
 	size_t offset = SHAPES[shape_id].offset;
-	int bitmap[TETROMINO_BITMAP_SIZE] = {0};
+	bool bitmap[TETROMINO_BITMAP_SIZE] = {0};
 
 	for (size_t y = 0; y < size; ++y) {
 		for (size_t x = offset; x < offset+size; ++x) {

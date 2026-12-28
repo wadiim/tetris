@@ -10,7 +10,7 @@ typedef struct Tetromino
 	int id;
 	size_t shape_id;
 	size_t pos;
-	int bitmap[TETROMINO_BITMAP_SIZE];
+	_Bool bitmap[TETROMINO_BITMAP_SIZE];
 } Tetromino;
 
 void initialize_tetromino(Tetromino *tetromino, size_t pos);
